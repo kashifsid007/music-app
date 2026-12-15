@@ -2,6 +2,7 @@ package com.raag.music
 
 import android.content.ComponentName
 import android.content.Intent
+import android.net.Uri
 import android.widget.Toast
 import android.os.Bundle
 import androidx.activity.ComponentActivity
@@ -67,8 +68,8 @@ private val Mint=Color(0xFF9DE3BD)
 class MainActivity: ComponentActivity() {
     private var future: ListenableFuture<MediaController>?=null
     private var model: RaagModel?=null
-    private val pickFirebaseConfig = registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
-        if (uri == null || CloudLibrary.configured) return@registerForActivityResult
+    private fun importFirebaseConfig(uri: Uri?) {
+        if (uri == null || CloudLibrary.configured) return
         lifecycleScope.launch {
             try {
                 withContext(Dispatchers.IO) {
@@ -96,11 +97,12 @@ class MainActivity: ComponentActivity() {
             }
         }
     }
-    private fun connectFirebase() = pickFirebaseConfig.launch(arrayOf("application/json", "text/plain", "application/octet-stream"))
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContent {
             val state: RaagModel=viewModel();model=state
+            val picker=rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument(),::importFirebaseConfig)
+            val connectFirebase={picker.launch(arrayOf("application/json","text/plain","application/octet-stream"))}
             LaunchedEffect(Unit) {
                 val pending=MediaController.Builder(this@MainActivity,SessionToken(this@MainActivity,ComponentName(this@MainActivity,PlaybackService::class.java))).buildAsync()
                 future=pending
@@ -109,7 +111,7 @@ class MainActivity: ComponentActivity() {
             RaagTheme {
                 Surface(Modifier.fillMaxSize(),color=Night) {
                     if(state.authBusy && !state.unlocked)Box(Modifier.fillMaxSize(),contentAlignment=Alignment.Center){CircularProgressIndicator()}
-                    else if(state.unlocked)LibraryScreen(state,::connectFirebase)else SignIn(state,::connectFirebase)
+                    else if(state.unlocked)LibraryScreen(state,connectFirebase)else SignIn(state,connectFirebase)
                 }
             }
         }
