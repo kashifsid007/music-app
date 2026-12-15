@@ -225,10 +225,15 @@ class RaagModel(app: Application): AndroidViewModel(app) {
             mutate {all->all+imported.filter {t->all.none {it.url==t.url}}};message="Added ${imported.size} audio files."
         } catch(_:Exception) {message="Could not add these files. Choose audio from your Files app."}
     }}
+    fun stopPlayback() {
+        playJob?.cancel()
+        controller?.stop()
+        controller?.clearMediaItems()
+    }
     fun lock() {
         if(authBusy)return
         generation++;playJob?.cancel();searchJob?.cancel();cloudListener?.remove();searchListener?.remove()
-        controller?.stop();controller?.clearMediaItems()
+        stopPlayback()
         viewModelScope.launch {storageLock.withLock {if(cloudEnabled)CloudLibrary.auth.signOut();uid=null;store.lock();unlocked=false;name="";tracks=emptyList();results=emptyList();searchHistory=emptyList();current=null;message="";searching=false;savedUrls=emptySet()}}
     }
     override fun onCleared() {cloudListener?.remove();searchListener?.remove();controller?.removeListener(listener);super.onCleared()}

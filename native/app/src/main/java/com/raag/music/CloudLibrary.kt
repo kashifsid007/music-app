@@ -6,16 +6,33 @@ import com.google.firebase.FirebaseOptions
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.ListenerRegistration
+import org.json.JSONObject
 
 /** Song metadata only. Audio and device-local document URIs never go to Firestore. */
 object CloudLibrary {
+    private const val PREFS = "firebase_client"
+    private const val OPTIONS = "options"
+    var configured: Boolean = false
+        private set
+
     fun initialize(context: Context) {
-        if(configured && FirebaseApp.getApps(context).isEmpty()) {
-            FirebaseApp.initializeApp(context,FirebaseOptions.Builder().setApplicationId(BuildConfig.FIREBASE_APP_ID)
-                .setProjectId(BuildConfig.FIREBASE_PROJECT_ID).setApiKey(BuildConfig.FIREBASE_API_KEY).build())
-        }
+        if (configured) return
+        val bundled = ClientConfig(BuildConfig.FIREBASE_PROJECT_ID, BuildConfig.FIREBASE_APP_ID, BuildConfig.FIREBASE_API_KEY)
+        val raw = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString(OPTIONS, null)
+        val imported = raw?.let { runCatching { ClientConfig.fromJson(JSONObject(it)) }.getOrNull() }
+        val config = imported ?: bundled.takeIf { it.isValid() } ?: return
+        val existing = FirebaseApp.getApps(context).firstOrNull { it.name == FirebaseApp.DEFAULT_APP_NAME }
+        if (existing == null) FirebaseApp.initializeApp(context, config.options())
+        else check(existing.options.applicationId == config.appId && existing.options.projectId == config.projectId)
+        configured = true
     }
-    val configured get()=BuildConfig.FIREBASE_APP_ID.isNotBlank() && BuildConfig.FIREBASE_PROJECT_ID.isNotBlank() && BuildConfig.FIREBASE_API_KEY.isNotBlank()
+
+    fun saveClientConfig(context: Context, raw: String) {
+        val config = parseClientConfig(raw, context.packageName)
+        check(context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()
+            .putString(OPTIONS, config.toJson().toString()).commit()) { "Could not save the Firebase configuration." }
+    }
+
     val auth: FirebaseAuth get()=FirebaseAuth.getInstance()
     private val db get()=FirebaseFirestore.getInstance()
     private fun library(uid: String)=db.collection("users").document(uid).collection("library")

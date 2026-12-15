@@ -1,6 +1,8 @@
 package com.raag.music
 
 import android.content.ComponentName
+import android.content.Intent
+import android.widget.Toast
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -41,6 +43,7 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import androidx.core.content.ContextCompat
+import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.repeatOnLifecycle
@@ -49,7 +52,11 @@ import androidx.media3.session.MediaController
 import androidx.media3.session.SessionToken
 import coil.compose.AsyncImage
 import com.google.common.util.concurrent.ListenableFuture
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 private val Night=Color(0xFF101124)
 private val Panel=Color(0xFF1B1C34)
@@ -60,6 +67,36 @@ private val Mint=Color(0xFF9DE3BD)
 class MainActivity: ComponentActivity() {
     private var future: ListenableFuture<MediaController>?=null
     private var model: RaagModel?=null
+    private val pickFirebaseConfig = registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri == null || CloudLibrary.configured) return@registerForActivityResult
+        lifecycleScope.launch {
+            try {
+                withContext(Dispatchers.IO) {
+                    val raw = checkNotNull(contentResolver.openInputStream(uri)).use { stream ->
+                        val bytes = ByteArray(256 * 1024 + 1)
+                        var size = 0
+                        while (size < bytes.size) {
+                            val read = stream.read(bytes, size, bytes.size - size)
+                            if (read == -1) break
+                            size += read
+                        }
+                        require(size < bytes.size)
+                        String(bytes, 0, size, Charsets.UTF_8)
+                    }
+                    CloudLibrary.saveClientConfig(this@MainActivity, raw)
+                }
+                CloudLibrary.initialize(this@MainActivity)
+                model?.stopPlayback()
+                startActivity(Intent(this@MainActivity, MainActivity::class.java))
+                finish()
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                Toast.makeText(this@MainActivity, "Choose the google-services.json file for com.raag.music.", Toast.LENGTH_LONG).show()
+            }
+        }
+    }
+    private fun connectFirebase() = pickFirebaseConfig.launch(arrayOf("application/json", "text/plain", "application/octet-stream"))
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContent {
@@ -72,7 +109,7 @@ class MainActivity: ComponentActivity() {
             RaagTheme {
                 Surface(Modifier.fillMaxSize(),color=Night) {
                     if(state.authBusy && !state.unlocked)Box(Modifier.fillMaxSize(),contentAlignment=Alignment.Center){CircularProgressIndicator()}
-                    else if(state.unlocked)LibraryScreen(state)else SignIn(state)
+                    else if(state.unlocked)LibraryScreen(state,::connectFirebase)else SignIn(state,::connectFirebase)
                 }
             }
         }
@@ -83,7 +120,7 @@ class MainActivity: ComponentActivity() {
     MaterialTheme(colorScheme=darkColorScheme(primary=Lavender,onPrimary=Night,secondary=Mint,background=Night,
         surface=Panel,onSurface=Color.White,onBackground=Color.White,surfaceVariant=Panel,onSurfaceVariant=Muted),content=content)
 }
-@Composable private fun SignIn(model: RaagModel) {
+@Composable private fun SignIn(model: RaagModel,onConnectFirebase:()->Unit) {
     var username by rememberSaveable {mutableStateOf("")}
     var password by remember {mutableStateOf("")}
     var confirmation by remember {mutableStateOf("")}
@@ -102,12 +139,15 @@ class MainActivity: ComponentActivity() {
         if(model.cloudEnabled)item {Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.SpaceBetween){TextButton(onClick={create=!create}){Text(if(create)"I have an account" else "Create account")};if(!create)TextButton(onClick={model.resetPassword(username)}){Text("Forgot password?")}}}
         if(model.authError.isNotBlank())item {Text(model.authError,color=MaterialTheme.colorScheme.error)}
         item {Text("Use at least 12 characters. You’ll stay signed in on this phone until you sign out or remove the app’s data.",fontSize=12.sp,color=Muted)}
-        if(!model.cloudEnabled)item {Text("This build saves your library on this phone. Cloud account sync is awaiting setup.",fontSize=12.sp,color=Muted)}
+        if(!model.cloudEnabled)item {
+            TextButton(onClick=onConnectFirebase){Text("Connect Firebase")}
+            Text("Choose your project's google-services.json to sign in with email and sync across devices.",fontSize=12.sp,color=Muted)
+        }
     }
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
-@Composable private fun LibraryScreen(model: RaagModel) {
+@Composable private fun LibraryScreen(model: RaagModel,onConnectFirebase:()->Unit) {
     var tab by rememberSaveable {mutableIntStateOf(0)}
     var query by rememberSaveable {mutableStateOf("")}
     var libraryQuery by rememberSaveable {mutableStateOf("")}
@@ -194,6 +234,7 @@ class MainActivity: ComponentActivity() {
     }
     if(account)AlertDialog(onDismissRequest={account=false},title={Text("Your music space")},text={Column(verticalArrangement=Arrangement.spacedBy(12.dp)) {
         Text(model.name);Text(model.syncNote,color=Lavender)
+        if(!model.cloudEnabled)TextButton(onClick={account=false;onConnectFirebase()}){Text("Connect Firebase")}
         Text("Sign-in is remembered on this phone. Signing out or clearing app data requires another sign-in.",fontSize=13.sp)
         Text("Audio saves automatically while listening, up to 512 MB shared space. The oldest audio may be replaced. Only complete recordings show as saved. Imported files stay in their original folders.",fontSize=13.sp)
         Text("Raag 0.6 · Kotlin for Android\nOpen source under GPL-3.0. Use recordings you’re authorized to access.",fontSize=11.sp,color=Muted)
