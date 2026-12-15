@@ -18,6 +18,7 @@ class RaagApp : Application() {
     override fun onCreate() {
         super.onCreate()
         NewPipe.init(NativeDownloader())
+        CloudLibrary.initialize(this)
     }
 }
 
@@ -54,7 +55,7 @@ class NativeCatalog {
         return SearchInfo.getInfo(service, handler).relatedItems.filterIsInstance<StreamInfoItem>()
             .filter { it.duration in 1..7200 }
             .take(30)
-            .map { Track(it.url, it.name, it.uploaderName.orEmpty(), "Online", false) }
+            .map { Track(it.url, it.name, it.uploaderName.orEmpty(), "Online", false, artwork = it.thumbnails.lastOrNull()?.url.orEmpty()) }
     }
 
     @Synchronized
@@ -69,6 +70,7 @@ class NativeCatalog {
 }
 
 data class ResolvedAudio(val url: String, val mime: String?)
-data class Track(val url: String, val title: String, val artist: String = "", val collection: String = "", val liked: Boolean = false) {
+data class Track(val url: String, val title: String, val artist: String = "", val collection: String = "", val liked: Boolean = false,
+    val artwork: String = "", val lastPlayedAt: Long = 0, val playCount: Long = 0, val updatedAt: Long = 0) {
     val local: Boolean get() = url.startsWith("content://")
 }

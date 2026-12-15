@@ -1,39 +1,33 @@
-# Raag native Android
+# Raag Afterglow for Android
 
-This replaces the browser-and-Termux architecture with an Android APK written in Kotlin. The app uses Jetpack Compose, Android Media3/ExoPlayer, and NewPipeExtractor, a Java library. It has no Python runtime, Termux requirement, local HTTP server, Node.js requirement or paid hosting dependency.
+Native Kotlin Android app with a midnight navy and lavender interface, album artwork, Home/Search/Library navigation, a mini player and a full-screen player. It has no Python, Termux, local server or paid hosting dependency.
 
-## Included behavior
+## Version 0.6
 
-- Native Home, Discover, Library and Favourites screens.
-- Username/password creation and encrypted library metadata on the phone.
-- In-app online search and audio playback through a Java extractor.
-- Android media service for background playback, audio focus and system media controls.
-- Add audio from the phone using the Android document picker.
-- Favourites, collection labels, title editing, removing library entries, seeking and manual previous/next controls.
+- Home shows recently played music, favourites and fully saved audio. History is recorded when audio actually starts, not just when a result is tapped.
+- Search remembers the latest twelve distinct searches. Library supports favourites, offline filtering, local-file import, collection editing and removal.
+- Android Media3 provides background playback, audio focus, media controls, seeking, a queue and automatic advance.
+- Phone-only sign-in persists using an Android Keystore-wrapped library key. The password itself is never saved. Explicit sign-out removes the remembered session. Encrypted metadata remains readable with the original password.
+- Automatic audio caching uses a stable song key rather than an expiring stream URL. Complete cached audio can replay without searching/resolving online again. The shared cache is limited to 512 MB and may evict older songs. Automatic full-file fills stop above 128 MB per recording. Only complete audio is labelled saved.
+- Firebase Auth and Firestore metadata sync are prepared. They activate only when this app's Firebase client configuration is supplied. The current unconfigured build uses a phone-only account. See FIREBASE_SETUP.md.
 
-Online audio is streamed in its available format. This edition does not convert tracks to MP3 or save online audio for offline playback. Local files can play offline. Selecting a track resolves a fresh playback URL. Source changes or restrictions can prevent playback. Native code does not guarantee access to every recording or eliminate the source's usage terms.
+The cache fills while the playback service is running and internet is available. Interrupted fills, skipped songs, storage limits or source failures can leave partial audio that is not available offline. Caching uses app-private storage, not exported MP3 files. Recordings remain in their source format. Cached audio is separate from the encrypted metadata and is not password-encrypted. Imported files stay in their original locations. Uninstalling or clearing data removes the account metadata and cached music.
 
-The native library is separate from the earlier web/Termux library. Existing entries are not migrated automatically. Files selected from the phone remain in their original locations. The library password encrypts metadata, not the original audio files. There is no cloud sync, recovery email or password reset. Android app backup is disabled. Uninstalling or clearing app data removes the library metadata.
+Online extraction may stop working when a source changes and does not guarantee every song. No recording is bundled. Use recordings you are authorized to access. There is no account-cookie export, paid-service unlocking or DRM bypass.
 
-## Installing a build
+## Install and build
 
-Use the APK attached to a successful Native Android APK workflow run for review. It is a debug-signed personal testing build for Android 8.0 or newer. Download and open the APK to use Android's installation flow. No command-line setup is required on the phone. The app does not need to be placed in Downloads after installation.
+Android 8.0 or newer. Download Raag.apk and use Android's installation flow. The review APK is debug-signed. CI signing keys can differ between builds, so installing a later APK may require uninstalling an older one, which removes its local data. This is a personal testing build, not a Play Store release.
 
-A testing APK can change signing keys across CI builds. Installing a later build may require uninstalling the earlier one, which removes its app data. This is a development build, not a Play Store release.
+Build from this directory using JDK 17, Android SDK 36 and Gradle 8.13. CI runs `gradle --no-daemon :app:assembleDebug :app:testDebugUnitTest :app:lintDebug` and uploads an APK/source bundle after checks pass. It does not publish releases. Android build tools are not installed in the ChatGPT execution environment. Compilation, lint and unit-test results come from CI. Physical-device playback, offline replay, Keystore restoration and configured Firebase sync require device testing.
 
-## Building
+The previous phone-only encrypted library format is read with backward-compatible defaults. Older web/Termux libraries are not automatically migrated. A Firebase profile is separate from a phone-only account.
 
-Open this native directory in Android Studio, with JDK 17, Android SDK 36, Gradle 8.13 and the versions pinned in the Gradle files. The repository's Native Android APK workflow installs the build tools, compiles the APK, runs unit tests and lint, and uploads the build as a workflow artifact after checks pass. It does not publish a GitHub release.
+## License
 
-The build tools are not installed in the local ChatGPT execution environment. CI results establish whether compilation and unit checks passed. Physical-device playback and live source availability require separate testing. Do not describe the app as working perfectly on every Android device.
-
-## Licenses and sources
-
-The native app is distributed under GPL-3.0 because it integrates NewPipeExtractor. The complete source and GPL text are included. NewPipeExtractor remains maintained by TeamNewPipe. AndroidX Media3, Compose and OkHttp retain their own respective licenses. No recording is bundled.
+GPL-3.0. Source and the GPL text are included. Components include NewPipeExtractor, Media3, Jetpack Compose, Coil, Firebase and OkHttp, each retaining its respective notices.
 
 - https://developer.android.com/kotlin/first
-- https://developer.android.com/compose
 - https://developer.android.com/media/media3
+- https://firebase.google.com/docs/android/setup
 - https://github.com/TeamNewPipe/NewPipeExtractor
-
-Independent extraction is outside the official YouTube API integration and can be incompatible with the source's terms. Use recordings you have permission to access. No account-cookie export, paid-service unlocking or DRM bypass is provided.

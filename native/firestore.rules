@@ -1,0 +1,37 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function owner(uid) { return request.auth != null && request.auth.uid == uid; }
+    match /users/{uid}/library/{track} {
+      allow read: if owner(uid);
+      allow create, update: if owner(uid)
+        && request.resource.data.url is string
+        && request.resource.data.url.size() <= 2048
+        && request.resource.data.url.matches('https://.*')
+        && request.resource.data.updatedAt is int
+        && request.resource.data.deleted is bool
+        && (
+          (request.resource.data.deleted == true
+            && request.resource.data.keys().hasOnly(['url', 'deleted', 'updatedAt']))
+          || (request.resource.data.deleted == false
+            && request.resource.data.keys().hasAll(['url', 'title', 'artist', 'collection', 'liked', 'artwork', 'lastPlayedAt', 'playCount', 'updatedAt', 'deleted'])
+            && request.resource.data.keys().hasOnly(['url', 'title', 'artist', 'collection', 'liked', 'artwork', 'lastPlayedAt', 'playCount', 'updatedAt', 'deleted'])
+            && request.resource.data.title is string && request.resource.data.title.size() <= 500
+            && request.resource.data.artist is string && request.resource.data.artist.size() <= 500
+            && request.resource.data.collection is string && request.resource.data.collection.size() <= 80
+            && request.resource.data.artwork is string && request.resource.data.artwork.size() <= 4096
+            && request.resource.data.liked is bool
+            && request.resource.data.lastPlayedAt is int
+            && request.resource.data.playCount is int && request.resource.data.playCount >= 0)
+        );
+      allow delete: if owner(uid);
+    }
+    match /users/{uid}/state/searches {
+      allow read: if owner(uid);
+      allow create, update: if owner(uid)
+        && request.resource.data.keys().hasOnly(['queries'])
+        && request.resource.data.queries is list && request.resource.data.queries.size() <= 12;
+      allow delete: if owner(uid);
+    }
+  }
+}

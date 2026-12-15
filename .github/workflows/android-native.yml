@@ -27,7 +27,13 @@ jobs:
           gradle-version: '8.13'
       - name: Build, test and lint native app
         working-directory: native
-        run: gradle --no-daemon :app:assembleDebug :app:testDebugUnitTest :app:lintDebug
+        env:
+          RAAG_FIREBASE_CONFIG: ${{ vars.RAAG_FIREBASE_CONFIG }}
+        run: |
+          if [ -n "$RAAG_FIREBASE_CONFIG" ]; then
+            printf '%s' "$RAAG_FIREBASE_CONFIG" > app/google-services.json
+          fi
+          gradle --no-daemon :app:assembleDebug :app:testDebugUnitTest :app:lintDebug
       - name: Prepare Android download
         run: |
           mkdir -p native-output
