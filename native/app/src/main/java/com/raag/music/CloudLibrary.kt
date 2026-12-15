@@ -10,12 +10,12 @@ import com.google.firebase.firestore.ListenerRegistration
 /** Song metadata only. Audio and device-local document URIs never go to Firestore. */
 object CloudLibrary {
     fun initialize(context: Context) {
-        if(BuildConfig.FIREBASE_APP_ID.isNotBlank() && FirebaseApp.getApps(context).isEmpty()) {
+        if(configured && FirebaseApp.getApps(context).isEmpty()) {
             FirebaseApp.initializeApp(context,FirebaseOptions.Builder().setApplicationId(BuildConfig.FIREBASE_APP_ID)
                 .setProjectId(BuildConfig.FIREBASE_PROJECT_ID).setApiKey(BuildConfig.FIREBASE_API_KEY).build())
         }
     }
-    val configured get()=BuildConfig.FIREBASE_APP_ID.isNotBlank()
+    val configured get()=BuildConfig.FIREBASE_APP_ID.isNotBlank() && BuildConfig.FIREBASE_PROJECT_ID.isNotBlank() && BuildConfig.FIREBASE_API_KEY.isNotBlank()
     val auth: FirebaseAuth get()=FirebaseAuth.getInstance()
     private val db get()=FirebaseFirestore.getInstance()
     private fun library(uid: String)=db.collection("users").document(uid).collection("library")
