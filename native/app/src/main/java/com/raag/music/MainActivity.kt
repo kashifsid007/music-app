@@ -17,6 +17,8 @@ import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Logout
+import androidx.compose.material.icons.automirrored.filled.ArrowForward
+import androidx.compose.material.icons.automirrored.filled.QueueMusic
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -234,7 +236,7 @@ class MainActivity: ComponentActivity() {
 @Composable private fun SearchBox(value: String,onChange:(String)->Unit,hint: String,onSearch:()->Unit) {
     OutlinedTextField(value,onChange,placeholder={Text(hint,fontSize=14.sp)},leadingIcon={Icon(Icons.Default.Search,null)},singleLine=true,
         shape=RoundedCornerShape(24.dp),keyboardOptions=KeyboardOptions(imeAction=ImeAction.Search),keyboardActions=KeyboardActions(onSearch={onSearch()}),
-        trailingIcon={if(value.isNotBlank())IconButton(onClick=onSearch){Icon(Icons.Default.ArrowForward,"Search")}},modifier=Modifier.padding(horizontal=20.dp).fillMaxWidth())
+        trailingIcon={if(value.isNotBlank())IconButton(onClick=onSearch){Icon(Icons.AutoMirrored.Filled.ArrowForward,"Search")}},modifier=Modifier.padding(horizontal=20.dp).fillMaxWidth())
 }
 @Composable private fun EmptyState(title: String,body: String) {
     Column(Modifier.fillMaxWidth().padding(32.dp),horizontalAlignment=Alignment.CenterHorizontally) {
@@ -273,7 +275,7 @@ class MainActivity: ComponentActivity() {
             Row(Modifier.fillMaxWidth().padding(vertical=8.dp),verticalAlignment=Alignment.CenterVertically) {
                 IconButton(onClick=onClose){Icon(Icons.Default.KeyboardArrowDown,"Close player")}
                 Text("NOW PLAYING",fontSize=11.sp,letterSpacing=2.sp,modifier=Modifier.weight(1f).padding(start=16.dp))
-                IconButton(onClick={queue=true}){Icon(Icons.Default.QueueMusic,"Open queue")}
+                IconButton(onClick={queue=true}){Icon(Icons.AutoMirrored.Filled.QueueMusic,"Open queue")}
             }
             Spacer(Modifier.height(18.dp));Artwork(track,Modifier.fillMaxWidth().aspectRatio(1f));Spacer(Modifier.height(26.dp))
             Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically) {
@@ -295,7 +297,7 @@ class MainActivity: ComponentActivity() {
                     Column {Text(if(track.local)"Audio from your phone" else if(model.isOffline(track))"Saved on this phone" else if(model.playing)"Saving audio for replay…" else "Not fully saved yet",fontSize=13.sp);Text(if(model.isOffline(track))"Ready for offline listening" else "Keep listening while the audio saves",color=Muted,fontSize=11.sp)}
                 }
             }
-            TextButton(onClick={queue=true},modifier=Modifier.padding(vertical=12.dp)){Icon(Icons.Default.QueueMusic,null);Spacer(Modifier.width(10.dp));Text("Queue · ${model.queue.size} songs")}
+            TextButton(onClick={queue=true},modifier=Modifier.padding(vertical=12.dp)){Icon(Icons.AutoMirrored.Filled.QueueMusic,null);Spacer(Modifier.width(10.dp));Text("Queue · ${model.queue.size} songs")}
         }
         if(queue)AlertDialog(onDismissRequest={queue=false},title={Text("Your queue")},text={LazyColumn(Modifier.heightIn(max=380.dp)) {items(model.queue,key={it.url}) {t->TextButton(onClick={model.play(t,model.queue);queue=false}){Text(t.title,maxLines=2,overflow=TextOverflow.Ellipsis)}}}},confirmButton={TextButton(onClick={queue=false}){Text("Close")}})
     }
