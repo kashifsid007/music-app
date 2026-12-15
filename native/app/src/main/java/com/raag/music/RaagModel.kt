@@ -28,6 +28,8 @@ class RaagModel(app: Application): AndroidViewModel(app) {
     private var searchListener: ListenerRegistration?=null
     private var uid: String?=null
     private var generation=0
+    private var searchVersion=0
+    private var playVersion=0
     private var recordedId: String?=null
     var queue by mutableStateOf<List<Track>>(emptyList());private set
     val cloudEnabled=CloudLibrary.configured
@@ -131,6 +133,7 @@ class RaagModel(app: Application): AndroidViewModel(app) {
         if(query.isBlank() || query.length>200)return
         searchJob?.cancel();searching=true;searchNote="Searching…";results=emptyList()
         val active=generation
+        val version=++searchVersion
         searchJob=viewModelScope.launch {
             try {
                 storageLock.withLock {
@@ -140,16 +143,17 @@ class RaagModel(app: Application): AndroidViewModel(app) {
                     uid?.let {CloudLibrary.saveSearches(it,history)}
                 }
                 val found=withContext(Dispatchers.IO){catalog.search(query)}
-                if(active==generation) {results=found;searchNote=if(found.isEmpty())"No songs found. Try another song or artist." else "${found.size} results"}
+                if(active==generation && version==searchVersion) {results=found;searchNote=if(found.isEmpty())"No songs found. Try another song or artist." else "${found.size} results"}
             } catch(e:CancellationException) {throw e}
             catch(_:Exception) {searchNote="Search unavailable. Check your connection and try again."}
-            finally {if(active==generation)searching=false}
+            finally {if(active==generation && version==searchVersion)searching=false}
         }
     }
     fun play(track: Track,visibleQueue: List<Track> = tracks) {
         if(!unlocked)return
         playJob?.cancel();controller?.pause();queue=visibleQueue.ifEmpty {listOf(track)};preparing=true;current=track;recordedId=null
         val active=generation
+        val version=++playVersion
         playJob=viewModelScope.launch {
             try {
                 val player=checkNotNull(controller) {"The player is starting. Try again shortly."}
@@ -157,7 +161,7 @@ class RaagModel(app: Application): AndroidViewModel(app) {
                     if(track.local)ResolvedAudio(track.url,null)
                     else AudioCache.saved(getApplication(),track.url)?:catalog.resolve(track).also {AudioCache.remember(getApplication(),track.url,it)}
                 }
-                if(active!=generation)return@launch
+                if(active!=generation || version!=playVersion)return@launch
                 val item=MediaItem.Builder().setMediaId(track.url).setUri(audio.url).setCustomCacheKey(track.url)
                     .setMediaMetadata(MediaMetadata.Builder().setTitle(track.title).setArtist(track.artist).setAlbumTitle(track.collection)
                         .apply {if(track.artwork.isNotBlank())setArtworkUri(Uri.parse(track.artwork))}.build())
@@ -165,7 +169,7 @@ class RaagModel(app: Application): AndroidViewModel(app) {
                 player.setMediaItem(item.build());player.prepare();player.play()
             } catch(e:CancellationException) {throw e}
             catch(e:Exception) {message="Could not open this song. ${e.message.orEmpty().take(120)}"}
-            finally {if(active==generation)preparing=false}
+            finally {if(active==generation && version==playVersion)preparing=false}
         }
     }
     private fun recordPlay() {
@@ -223,10 +227,9 @@ class RaagModel(app: Application): AndroidViewModel(app) {
     }}
     fun lock() {
         if(authBusy)return
-        generation++;playJob?.cancel();searchJob?.cancel();cloudListener?.remove();searchListener?.remove();uid=null
+        generation++;playJob?.cancel();searchJob?.cancel();cloudListener?.remove();searchListener?.remove()
         controller?.stop();controller?.clearMediaItems()
-        if(cloudEnabled)CloudLibrary.auth.signOut()
-        viewModelScope.launch {storageLock.withLock {store.lock();unlocked=false;name="";tracks=emptyList();results=emptyList();searchHistory=emptyList();current=null;message="";searching=false;savedUrls=emptySet()}}
+        viewModelScope.launch {storageLock.withLock {if(cloudEnabled)CloudLibrary.auth.signOut();uid=null;store.lock();unlocked=false;name="";tracks=emptyList();results=emptyList();searchHistory=emptyList();current=null;message="";searching=false;savedUrls=emptySet()}}
     }
     override fun onCleared() {cloudListener?.remove();searchListener?.remove();controller?.removeListener(listener);super.onCleared()}
 }

@@ -12,10 +12,11 @@ class AfterglowScreenTest {
     @Test fun rememberedListenerCanNavigateWithoutEnteringCredentials() {
         Assume.assumeTrue(!CloudLibrary.configured)
         ActivityScenario.launch(MainActivity::class.java).use { scenario ->
+        compose.waitUntil(15000) {compose.onAllNodesWithText("Username").fetchSemanticsNodes().isNotEmpty()}
         compose.onNodeWithText("Username").performTextInput("Screen listener")
         compose.onNodeWithText("Password",useUnmergedTree=true).performTextInput("a long screen password")
-        compose.onNodeWithText("Confirm password").performTextInput("a long screen password")
-        compose.onNodeWithText("Create account").performClick()
+        compose.onNodeWithText("Confirm password").performScrollTo().performTextInput("a long screen password")
+        compose.onNodeWithText("Create account").performScrollTo().performClick()
         compose.waitUntil(15000) {compose.onAllNodesWithText("Find your\nevening.").fetchSemanticsNodes().isNotEmpty()}
         compose.onNodeWithText("Library",useUnmergedTree=true).performClick()
         compose.onNodeWithText("Your library").assertIsDisplayed()
