@@ -47,7 +47,10 @@ jobs:
           arch: x86_64
           profile: pixel_6
           disable-animations: true
-          script: cd native && gradle --no-daemon :app:connectedDebugAndroidTest
+          script: |
+            cd native && gradle --no-daemon :app:connectedDebugAndroidTest
+            mkdir -p native/app/build/reports/screenshots
+            adb pull /sdcard/Android/data/com.raag.music/files/afterglow-home.png native/app/build/reports/screenshots/ || true
       - name: Prepare Android download
         run: |
           mkdir -p native-output
@@ -64,7 +67,7 @@ jobs:
           path: native-output/*
           retention-days: 30
       - uses: actions/upload-artifact@v4
-        if: failure()
+        if: always()
         with:
           name: Native-Android-reports
           path: native/app/build/reports/

@@ -271,33 +271,39 @@ class MainActivity: ComponentActivity() {
     val saved=model.tracks.find {it.url==track.url}?:track
     var queue by remember {mutableStateOf(false)}
     Dialog(onDismissRequest=onClose,properties=DialogProperties(usePlatformDefaultWidth=false,decorFitsSystemWindows=false)) {
-        Column(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color(0xFF413663),Night,Night))).safeDrawingPadding().verticalScroll(rememberScrollState()).padding(horizontal=26.dp),horizontalAlignment=Alignment.CenterHorizontally) {
-            Row(Modifier.fillMaxWidth().padding(vertical=8.dp),verticalAlignment=Alignment.CenterVertically) {
+        BoxWithConstraints(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color(0xFF413663),Night,Night))).safeDrawingPadding()) {
+        val artSide=(maxHeight-505.dp).coerceAtLeast(128.dp).coerceAtMost((maxWidth-52.dp).coerceAtLeast(128.dp))
+        Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal=26.dp),horizontalAlignment=Alignment.CenterHorizontally) {
+            Row(Modifier.fillMaxWidth().padding(vertical=4.dp),verticalAlignment=Alignment.CenterVertically) {
                 IconButton(onClick=onClose){Icon(Icons.Default.KeyboardArrowDown,"Close player")}
                 Text("NOW PLAYING",fontSize=11.sp,letterSpacing=2.sp,modifier=Modifier.weight(1f).padding(start=16.dp))
                 IconButton(onClick={queue=true}){Icon(Icons.AutoMirrored.Filled.QueueMusic,"Open queue")}
             }
-            Spacer(Modifier.height(18.dp));Artwork(track,Modifier.fillMaxWidth().aspectRatio(1f));Spacer(Modifier.height(26.dp))
+            Spacer(Modifier.height(8.dp));Artwork(track,Modifier.size(artSide));Spacer(Modifier.height(20.dp))
             Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {Text(track.title,fontFamily=FontFamily.Serif,fontSize=28.sp,maxLines=2,overflow=TextOverflow.Ellipsis);Text(track.artist,color=Muted,fontSize=15.sp,modifier=Modifier.padding(top=8.dp))}
                 IconButton(onClick={model.favourite(saved)}){Icon(if(saved.liked)Icons.Default.Favorite else Icons.Default.FavoriteBorder,"Favourite song",tint=Lavender)}
             }
-            Spacer(Modifier.height(20.dp))
+            Spacer(Modifier.height(12.dp))
             var drag by remember(track.url){mutableStateOf<Float?>(null)}
             Slider(value=drag?:model.position.toFloat().coerceAtMost(model.duration.coerceAtLeast(1).toFloat()),onValueChange={drag=it},onValueChangeFinished={drag?.let {model.seek(it.toLong())};drag=null},valueRange=0f..model.duration.coerceAtLeast(1).toFloat(),enabled=model.duration>0)
             Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.SpaceBetween){Text(timeLabel(model.position),fontSize=12.sp,color=Muted);Text(timeLabel(model.duration),fontSize=12.sp,color=Muted)}
-            Row(Modifier.fillMaxWidth().padding(vertical=24.dp),horizontalArrangement=Arrangement.SpaceEvenly,verticalAlignment=Alignment.CenterVertically) {
+            Row(Modifier.fillMaxWidth().padding(vertical=12.dp),horizontalArrangement=Arrangement.SpaceEvenly,verticalAlignment=Alignment.CenterVertically) {
                 IconButton(onClick={model.skip(-1)},enabled=!model.preparing){Icon(Icons.Default.SkipPrevious,"Previous song",modifier=Modifier.size(34.dp))}
-                FilledIconButton(onClick={model.toggle()},enabled=!model.preparing,modifier=Modifier.size(76.dp)){Icon(if(model.playing)Icons.Default.Pause else Icons.Default.PlayArrow,"Play or pause",modifier=Modifier.size(40.dp))}
+                FilledIconButton(onClick={model.toggle()},enabled=!model.preparing,modifier=Modifier.size(68.dp)){Icon(if(model.playing)Icons.Default.Pause else Icons.Default.PlayArrow,"Play or pause",modifier=Modifier.size(40.dp))}
                 IconButton(onClick={model.skip(1)},enabled=!model.preparing){Icon(Icons.Default.SkipNext,"Next song",modifier=Modifier.size(34.dp))}
             }
-            Surface(color=Panel,shape=RoundedCornerShape(16.dp),modifier=Modifier.fillMaxWidth()) {
-                Row(Modifier.padding(16.dp),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(12.dp)) {
-                    Icon(if(model.isOffline(track))Icons.Default.CheckCircle else Icons.Default.CloudDownload,null,tint=if(model.isOffline(track))Mint else Lavender)
-                    Column {Text(if(track.local)"Audio from your phone" else if(model.isOffline(track))"Saved on this phone" else if(model.playing)"Saving audio for replay…" else "Not fully saved yet",fontSize=13.sp);Text(if(model.isOffline(track))"Ready for offline listening" else "Keep listening while the audio saves",color=Muted,fontSize=11.sp)}
+            Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(8.dp)) {
+                Surface(color=Panel,shape=RoundedCornerShape(14.dp),modifier=Modifier.weight(1f)) {
+                    Row(Modifier.padding(12.dp),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(8.dp)) {
+                        Icon(if(model.isOffline(track))Icons.Default.CheckCircle else Icons.Default.CloudDownload,null,tint=if(model.isOffline(track))Mint else Lavender,modifier=Modifier.size(20.dp))
+                        Text(if(track.local)"On your phone" else if(model.isOffline(track))"Saved on this phone" else if(model.playing)"Saving for replay…" else "Not fully saved",fontSize=12.sp,maxLines=2)
+                    }
                 }
+                TextButton(onClick={queue=true}){Icon(Icons.AutoMirrored.Filled.QueueMusic,null);Spacer(Modifier.width(6.dp));Text("Queue")}
             }
-            TextButton(onClick={queue=true},modifier=Modifier.padding(vertical=12.dp)){Icon(Icons.AutoMirrored.Filled.QueueMusic,null);Spacer(Modifier.width(10.dp));Text("Queue · ${model.queue.size} songs")}
+            Spacer(Modifier.height(16.dp))
+        }
         }
         if(queue)AlertDialog(onDismissRequest={queue=false},title={Text("Your queue")},text={LazyColumn(Modifier.heightIn(max=380.dp)) {items(model.queue,key={it.url}) {t->TextButton(onClick={model.play(t,model.queue);queue=false}){Text(t.title,maxLines=2,overflow=TextOverflow.Ellipsis)}}}},confirmButton={TextButton(onClick={queue=false}){Text("Close")}})
     }
