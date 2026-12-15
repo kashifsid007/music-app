@@ -18,7 +18,6 @@ import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.automirrored.filled.LibraryMusic
 import androidx.compose.material.icons.automirrored.filled.Logout
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
@@ -68,7 +67,7 @@ class MainActivity : ComponentActivity() {
 private val Green=Color(0xFF123D33)
 private val Paper=Color(0xFFF5F3EB)
 private val Orange=Color(0xFFF0774D)
-@Composable fun RaagTheme(content:@Composable()->Unit) {
+@Composable fun RaagTheme(content: @Composable () -> Unit) {
     MaterialTheme(colorScheme=lightColorScheme(primary=Green,secondary=Orange,background=Paper,surface=Paper),content=content)
 }
 @Composable private fun SignIn(model:RaagModel) {
@@ -118,7 +117,7 @@ private val Orange=Color(0xFFF0774D)
                 }
             }
             NavigationBar(containerColor=Paper){
-                val icons=listOf(Icons.Default.Home,Icons.Default.Search,Icons.AutoMirrored.Filled.LibraryMusic,Icons.Default.FavoriteBorder)
+                val icons=listOf(Icons.Default.Home,Icons.Default.Search,Icons.Default.LibraryMusic,Icons.Default.FavoriteBorder)
                 listOf("Home","Discover","Library","Favourites").forEachIndexed {index,label->NavigationBarItem(selected=tab==index,onClick={tab=index},icon={Icon(icons[index],label)},label={Text(label,fontSize=10.sp)})}
             }
         }}
