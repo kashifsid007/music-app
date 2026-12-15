@@ -1,5 +1,7 @@
 # Deployment status
 
-Repository is `kashifsid007/music-app`. The application is prepared for GitHub Pages using the included deployment workflow. Enable GitHub Actions as the Pages source in repository settings before running deployment.
+The source is uploaded to https://github.com/kashifsid007/music-app.
 
-Syntax checks and four unit/interface tests pass. Browser playback and offline checks are included in CI. Physical Android and iPhone installation remains unverified.
+GitHub Actions run 49479117302 passed syntax checks, all four unit/interface tests and the mobile browser test. The browser test covers account creation, audio import and playback readiness, saved links, favourites, locking, persistence and offline reopening.
+
+The deployment job stopped at Pages configuration because GitHub Pages has not yet been enabled with GitHub Actions as its source. Enable that setting, then rerun the failed deployment job. Physical phone installation and live YouTube playback remain unverified.
