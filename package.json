@@ -1,0 +1,20 @@
+{
+  "name": "raag-mobile",
+  "version": "0.2.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "start": "python3 -m http.server 4173 --directory app",
+    "test": "node --test tests/*.test.mjs",
+    "check": "node --check app/main.js && node --check app/vault.js && node --check app/sw.js",
+    "test:browser": "playwright test"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.66.0",
+    "fake-indexeddb": "^6.2.9",
+    "jsdom": "^31.3.0"
+  }
+}

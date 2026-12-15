@@ -1,0 +1,25 @@
+import {test,expect} from '@playwright/test';
+test('mobile account, audio, saved link, lock and offline reopening',async({page,context})=>{
+ const errors=[];page.on('pageerror',e=>errors.push(e.message));
+ await page.goto('/');
+ await page.locator('#username').fill('listener');await page.locator('#password').fill('a long test password');await page.locator('#confirm').fill('a long test password');await page.locator('#authSubmit').click();
+ await expect(page.locator('#app')).toBeVisible();
+ await page.getByRole('button',{name:'Library',exact:true}).click();await page.locator('#addTop').click();
+ await page.locator('#url').fill('https://youtu.be/M7lc1UVf-VE');await page.locator('#title').fill('My saved video');await page.locator('#group').fill('हिंदी');await page.locator('#save').click();
+ await expect(page.locator('#songs .song')).toHaveCount(1);
+ await page.locator('#songs .heart').click();await page.getByRole('button',{name:'Favourites',exact:true}).click();await expect(page.locator('#favourites .song')).toHaveCount(1);
+ await page.getByRole('button',{name:'Library',exact:true}).click();await page.locator('#addTop').click();
+ const wav=Buffer.alloc(32044);wav.write('RIFF');wav.writeUInt32LE(32036,4);wav.write('WAVEfmt ',8);wav.writeUInt32LE(16,16);wav.writeUInt16LE(1,20);wav.writeUInt16LE(1,22);wav.writeUInt32LE(16000,24);wav.writeUInt32LE(32000,28);wav.writeUInt16LE(2,32);wav.writeUInt16LE(16,34);wav.write('data',36);wav.writeUInt32LE(32000,40);
+ await page.locator('#files').setInputFiles({name:'My local audio.wav',mimeType:'audio/wav',buffer:wav});await expect(page.locator('#songs .song')).toHaveCount(2);
+ await page.locator('#songs').getByRole('button',{name:'Play My local audio',exact:true}).first().click();await expect(page.locator('#mini')).toBeVisible();
+ await expect.poll(()=>page.locator('#audio').evaluate(a=>a.readyState)).toBeGreaterThan(1);
+ expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
+ await page.locator('#settingsButton').click();await page.locator('#lock').click();await expect(page.locator('#gate')).toBeVisible();
+ await page.locator('#username').fill('listener');await page.locator('#password').fill('incorrect password');await page.locator('#authSubmit').click();await expect(page.locator('#authError')).toContainText('Check your');
+ await page.locator('#password').fill('a long test password');await page.locator('#authSubmit').click();await expect(page.locator('#app')).toBeVisible();
+ await page.evaluate(()=>navigator.serviceWorker.ready);await page.reload();
+ await context.setOffline(true);await page.reload();await expect(page.locator('#gate')).toBeVisible();
+ await page.locator('#username').fill('listener');await page.locator('#password').fill('a long test password');await page.locator('#authSubmit').click();await expect(page.locator('#app')).toBeVisible();
+ await page.getByRole('button',{name:'Library',exact:true}).click();await expect(page.locator('#songs .song')).toHaveCount(2);
+ expect(errors).toEqual([]);
+});

@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#123d33"><meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default"><meta name="description" content="Your personal music library. Keep your recordings and favourite YouTube videos together.">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' blob:; media-src 'self' blob:; connect-src 'self'; frame-src https://www.youtube-nocookie.com; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<title>Raag • Your music, everywhere</title><link rel="manifest" href="./manifest.webmanifest"><link rel="icon" href="./icons/icon-192.png"><link rel="apple-touch-icon" href="./icons/apple-touch-icon.png"><link rel="stylesheet" href="./style.css"><script type="module" src="./main.js"></script>
+</head>
+<body>
+<div id="boot" role="status">Opening Raag…</div>
+<section id="gate" hidden>
+ <div class="gate-art"><div class="vinyl"></div><span>ONE WORLD. SO MANY SOUNDS.</span></div>
+ <form id="auth"><a class="brand" href="./">◉ raag</a><div class="eyebrow">YOUR PERSONAL MUSIC SPACE</div>
+ <h1 id="greeting">Welcome to your rhythm.</h1><p id="authHint"></p>
+ <label>Username<input id="username" autocomplete="username" maxlength="60" required></label>
+ <label>Password<input id="password" type="password" minlength="12" maxlength="256" required></label>
+ <label id="confirmation">Confirm password<input id="confirm" type="password" autocomplete="new-password"></label>
+ <button class="primary wide" id="authSubmit">Create my library</button><p id="authError" class="error" role="alert"></p>
+ <p class="fine">Your library is encrypted on this device. Keep your password safe. There is no password recovery or cloud sync. Clearing browser data removes the library.</p>
+ </form>
+</section>
+<div id="app" hidden>
+ <header><a href="./" class="brand">◉ raag</a><span class="pill" id="connection">ON YOUR DEVICE</span><button class="icon" id="settingsButton" aria-label="Settings">⚙</button></header>
+ <main>
+ <section id="homeView">
+  <div class="hero"><div class="eyebrow">A WORLD OF MUSIC</div><h1>Find your<br>next feeling.</h1><p>Old favourites. New discoveries.<br>Every corner of the world.</p><button id="explore" class="primary">Explore music ↗</button><div class="vinyl"></div></div>
+  <div class="section-head"><h2>Across the world</h2><span>Follow your curiosity</span></div><div id="cultures" class="cultures"></div>
+  <div class="section-head"><h2>Recently added</h2><button class="text" id="seeAll">View library →</button></div><div id="recent"></div>
+ </section>
+ <section id="discoverView" hidden><div class="eyebrow">LISTEN BEYOND THE FAMILIAR</div><h1>A world to discover.</h1><p>Find music on YouTube, then save a video link to your library.</p>
+ <form id="searchOnline" class="search"><input id="onlineQuery" placeholder="Song, artist, language or era" aria-label="Search YouTube" maxlength="200" required><button class="primary" aria-label="Search on YouTube">↗</button></form>
+ <h2>Pick a starting point</h2><div id="discovery" class="discovery"></div><p class="fine">Search opens YouTube. Availability depends on the video and your region.</p>
+ </section>
+ <section id="libraryView" hidden><div class="section-head"><div><div class="eyebrow">COLLECT WHAT MOVES YOU</div><h1>My library</h1></div><button class="primary" id="addTop">＋ Add</button></div>
+ <input id="query" type="search" placeholder="Search your songs" aria-label="Search your songs"><div class="filters"><button id="allFilter" class="chip active">All songs</button><button id="localFilter" class="chip">On device</button><button id="youtubeFilter" class="chip">YouTube</button><select id="collection" aria-label="Collection"><option value="">All collections</option></select></div><div id="songs"></div></section>
+ <section id="favouritesView" hidden><div class="eyebrow">ALWAYS ON REPEAT</div><h1>Favourites</h1><p>The songs you keep coming back to.</p><div id="favourites"></div></section>
+ </main>
+ <div id="mini" hidden><button id="expandPlayer" class="mini-label"><span class="thumb">♪</span><span><strong id="miniTitle"></strong><small id="miniDetail"></small></span></button><button class="icon" id="miniPlay" aria-label="Pause">Ⅱ</button><button class="icon" id="miniNext" aria-label="Next local song">›</button></div>
+ <nav aria-label="Main navigation"><button data-tab="home" aria-label="Home" class="selected"><span>⌂</span>Home</button><button data-tab="discover" aria-label="Discover"><span>◎</span>Discover</button><button data-tab="library" aria-label="Library"><span>▤</span>Library</button><button data-tab="favourites" aria-label="Favourites"><span>♡</span>Favourites</button></nav>
+</div>
+<dialog id="addDialog"><form id="addForm"><div class="section-head"><h2 id="editorTitle">Add to your library</h2><button type="button" class="icon close" aria-label="Close">×</button></div><div id="importArea"><label class="import primary">↑ Import audio<input id="files" type="file" accept="audio/*,.flac,.opus" multiple></label><p class="fine">Saved on this device for offline listening. Up to 60 MB per file. Only import recordings you have permission to use.</p><div class="divider">or save a YouTube video</div></div><label id="urlLabel">YouTube video link<input id="url" type="url" placeholder="https://youtu.be/…"></label><label>Song title<input id="title" maxlength="180" required placeholder="Song and artist"></label><label>Collection<input id="group" maxlength="80" placeholder="e.g. Hindi classics" list="groupOptions"></label><datalist id="groupOptions"></datalist><p id="editError" class="error" role="alert"></p><button id="save" class="primary wide">Save to library</button><button type="button" id="remove" class="danger wide" hidden>Remove from this device</button></form></dialog>
+<dialog id="playerDialog"><div class="section-head"><span class="eyebrow">NOW PLAYING</span><button class="icon" id="closePlayer" aria-label="Close player">×</button></div><div id="art" class="player-art"><div class="vinyl"></div></div><div id="video"></div><h2 id="playingTitle"></h2><p id="playingCollection"></p><div id="localControls"><audio id="audio" controls></audio><div class="player-buttons"><button class="chip" id="previous">Previous</button><button class="primary" id="next">Next song</button></div></div><a id="openYoutube" target="_blank" rel="noopener noreferrer" class="primary wide" hidden>Open on YouTube ↗</a><p id="videoNote" class="fine" hidden>The video plays through YouTube. Ads and regional restrictions may apply. Closing this player stops the video.</p></dialog>
+<dialog id="settingsDialog"><div class="section-head"><h2>Your space</h2><button class="icon close" aria-label="Close settings">×</button></div><p id="owner"></p><button id="install" class="primary wide">Install on your phone</button><p id="installHelp" class="fine">Android — open this site in Chrome and choose Install app or Add to Home screen. iPhone — open in Safari, tap Share, then Add to Home Screen.</p><button id="persistent" class="chip wide">Ask browser to keep my library</button><p class="fine">Browser storage can still be cleared. Keep the original audio files. Your encrypted library stays on this browser and does not sync to other devices.</p><details><summary>Privacy and music sources</summary><p>Your password unlocks device storage. The public website code contains no account or music files. It does not grant paid streaming access. No music is downloaded from YouTube.</p><p>Opening an embedded video sends connection and playback data to Google. Searching opens YouTube with your query. By using YouTube features you agree to the <a href="https://www.youtube.com/t/terms" target="_blank" rel="noopener">YouTube Terms</a>. See <a href="https://policies.google.com/privacy" target="_blank" rel="noopener">Google’s privacy policy</a>.</p><p>To erase the account, use your browser’s site storage settings. This removes imported files, saved links and favourites.</p></details><button id="lock" class="danger wide">Lock library</button><p class="fine">Raag · Personal edition · v0.2</p></dialog>
+<div id="toast" role="status" hidden></div><noscript>Raag needs JavaScript enabled to store and play music.</noscript>
+</body></html>

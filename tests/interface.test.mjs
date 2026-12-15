@@ -1,0 +1,28 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {readFile} from 'node:fs/promises';
+import {JSDOM} from 'jsdom';
+import 'fake-indexeddb/auto';
+import {Vault} from '../app/vault.js';
+const wait=async(check)=>{for(let i=0;i<100;i++){if(check())return;await new Promise(r=>setTimeout(r,15));}assert.fail('UI did not reach expected state');};
+test('Mobile interface creates account, saves a link, favourites, edits and locks',async()=>{
+ const dom=new JSDOM(await readFile('app/index.html','utf8'),{url:'http://localhost:4173/',runScripts:'outside-only'});
+ const w=dom.window,$=id=>w.document.getElementById(id);w.Vault=Vault;
+ w.scrollTo=()=>{};w.alert=()=>{};w.confirm=()=>true;
+ w.HTMLDialogElement.prototype.showModal=function(){this.open=true;};
+ w.HTMLDialogElement.prototype.close=function(){this.open=false;this.dispatchEvent(new w.Event('close'));};
+ w.HTMLMediaElement.prototype.load=function(){};w.HTMLMediaElement.prototype.pause=function(){};
+ const script=(await readFile('app/main.js','utf8')).replace("import {Vault} from './vault.js';",'');
+ w.eval(script);await wait(()=>$('gate').hidden===false);
+ $('username').value='listener';$('password').value=$('confirm').value='a long test password';$('auth').dispatchEvent(new w.Event('submit',{cancelable:true}));
+ await wait(()=>$('app').hidden===false);
+ w.document.querySelector('[data-tab="library"]').click();$('addTop').click();$('url').value='https://youtu.be/M7lc1UVf-VE';$('title').value='<img src=x onerror=alert(1)>'; $('group').value='हिंदी';$('addForm').dispatchEvent(new w.Event('submit',{cancelable:true}));
+ await wait(()=>$('songs').querySelectorAll('.song').length===1);
+ assert.equal($('songs').querySelector('img'),null);
+ $('songs').querySelector('.heart').click();await wait(()=>$('favourites').querySelectorAll('.song').length===1);
+ assert.equal($('songs').querySelector('strong').textContent,'<img src=x onerror=alert(1)>');
+ $('songs').querySelector('.edit').click();$('title').value='Renamed';$('addForm').dispatchEvent(new w.Event('submit',{cancelable:true}));await wait(()=>$('songs').querySelector('strong').textContent==='Renamed');
+ $('settingsButton').click();$('lock').click();await wait(()=>$('gate').hidden===false);
+ assert($('app').hidden);assert.equal($('password').value,'');
+ dom.window.close();
+});
