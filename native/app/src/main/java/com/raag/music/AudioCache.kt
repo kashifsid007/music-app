@@ -25,8 +25,13 @@ object AudioCache {
             DefaultHttpDataSource.Factory().setUserAgent("Raag/0.6 Android").setConnectTimeoutMs(15000).setReadTimeoutMs(25000)))
         .setFlags(CacheDataSource.FLAG_BLOCK_ON_CACHE or CacheDataSource.FLAG_IGNORE_CACHE_ON_ERROR)
     fun remember(context: Context,key: String,audio: ResolvedAudio) {
-        context.getSharedPreferences("audio-sources",Context.MODE_PRIVATE).edit()
-            .putString(trackId(key),JSONObject().put("uri",audio.url).put("mime",audio.mime.orEmpty()).toString()).apply()
+        val prefs=context.getSharedPreferences("audio-sources",Context.MODE_PRIVATE)
+        val uri=Uri.parse(audio.url)
+        val signature=listOf(audio.mime,uri.getQueryParameter("itag"),uri.getQueryParameter("clen")).joinToString("|")
+        val old=prefs.getString(trackId(key),null)?.let {JSONObject(it).optString("signature")}
+        // Do not combine partial bytes from two different source encodings.
+        if(old!=null && old!=signature)get(context).removeResource(key)
+        prefs.edit().putString(trackId(key),JSONObject().put("uri",audio.url).put("mime",audio.mime.orEmpty()).put("signature",signature).toString()).apply()
     }
     fun complete(context: Context,key: String): Boolean {
         val cache=get(context)
